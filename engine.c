@@ -1,9 +1,15 @@
 #include <stdio.h>
 #include "memory_tracker.h"
+#include "engine.h"
 
 int process_movement(char **grid, int max_rows, int max_cols, int *x, int *y, char direction) {
     int next_x;
     int next_y;
+    char next_tile;
+
+    if (grid == NULL || x == NULL || y == NULL) {
+        return 0;
+    }
 
     next_x = *x;
     next_y = *y;
@@ -20,21 +26,23 @@ int process_movement(char **grid, int max_rows, int max_cols, int *x, int *y, ch
         return 0;
     }
 
-    if (next_x < 0 || next_x >= max_cols || next_y < 0 || next_y >= max_rows) {
+    if (next_x < 0 || next_x >= max_cols ||
+        next_y < 0 || next_y >= max_rows) {
         return 0;
     }
 
-    if (grid[next_y][next_x] == '#') {
-        return 0;
-    }
+    next_tile = grid[next_y][next_x];
 
-    if (grid[next_y][next_x] == 'E' || grid[next_y][next_x] == 'M') {
-        *x = next_x;
-        *y = next_y;
-        return 2;
+    if (next_tile == '#') {
+        return 0;
     }
 
     *x = next_x;
     *y = next_y;
+
+    if (next_tile == 'E' || next_tile == 'M' || next_tile == 'S') {
+        return 2;
+    }
+
     return 1;
 }
