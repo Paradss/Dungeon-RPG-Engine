@@ -6,18 +6,13 @@
 #include "combat.h"
 
 #define POTION_HEAL   30
-#define FLEE_CHANCE   50   /* percent */
-#define DEFEND_BONUS  2    /* damage divisor while defending */
-
-static int min_int(int a, int b) {
-    return a < b ? a : b;
-}
+#define FLEE_CHANCE   50
+#define DEFEND_BONUS  2
 
 static int max_int(int a, int b) {
     return a > b ? a : b;
 }
 
-/* Calculate damage: attack - defense, plus random variation from -2 to +2, minimum 1. */
 static int calculate_damage(int attack, int defense) {
     int base;
     int variance;
@@ -27,8 +22,6 @@ static int calculate_damage(int attack, int defense) {
     return max_int(1, base + variance);
 }
 
-/* Safely read one command character.
- * Returns: a lowercase character, '\0' for a blank line, or EOF when input ends. */
 static int read_choice(void) {
     char buffer[64];
     char *cursor;
@@ -42,7 +35,6 @@ static int read_choice(void) {
         cursor++;
     }
 
-    /* Discard the rest of the line if it is longer than the buffer. */
     if (strchr(buffer, '\n') == NULL && !feof(stdin)) {
         int extra;
         while ((extra = getchar()) != '\n' && extra != EOF) {
@@ -108,7 +100,6 @@ int start_combat(Fighter *player, char tile) {
     Fighter enemy;
     int defending;
     int damage;
-    int healed;
     int turn_used;
     int choice;
 
@@ -140,17 +131,26 @@ int start_combat(Fighter *player, char tile) {
             defending = 1;
             printf("You defended. The next damage is reduced.\n");
         } else if (choice == 'p') {
+            int total_hp;
+            int excess;
+
             if (player->potions <= 0) {
                 printf("No potions left!\n");
                 turn_used = 0;
-            } else if (player->hp >= player->max_hp) {
-                printf("HP is already full!\n");
-                turn_used = 0;
             } else {
-                healed = min_int(POTION_HEAL, player->max_hp - player->hp);
-                player->hp += healed;
+                total_hp = player->hp + POTION_HEAL;
+                if (total_hp > player->max_hp) {
+                    excess = total_hp - player->max_hp;
+                    player->hp = player->max_hp - excess;
+                    if (player->hp < 0) {
+                        player->hp = 0;
+                    }
+                    printf("Overheal! HP bounced to %d/%d.\n", player->hp, player->max_hp);
+                } else {
+                    player->hp = total_hp;
+                    printf("You used a potion! HP is now %d/%d.\n", player->hp, player->max_hp);
+                }
                 player->potions--;
-                printf("You used a potion and recovered %d HP.\n", healed);
             }
         } else if (choice == 'r') {
             if ((rand() % 100) < FLEE_CHANCE) {
@@ -164,14 +164,13 @@ int start_combat(Fighter *player, char tile) {
         }
 
         if (!turn_used) {
-            continue; /* The turn is not consumed; the enemy does not attack. */
+            continue;
         }
 
         if (enemy.hp <= 0) {
             break;
         }
 
-        /* Enemy's turn */
         damage = calculate_damage(enemy.attack, player->defense);
         if (defending) {
             damage = max_int(1, damage / DEFEND_BONUS);
