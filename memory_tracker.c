@@ -1,35 +1,43 @@
+/* 
+ * memory_tracker.c
+ * Official TA Tool: Shared Cross-Module Memory Counters (Strict C89)
+ * * DO NOT MODIFY THIS FILE. TAs will overwrite it during grading.
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "memory_tracker.h"
 
-static int active_allocations = 0;
+/* Shared global counters across all compiled .c modules */
+static int malloc_count = 0;
+static int free_count = 0;
 
-void *tracked_malloc(size_t size, const char *file, int line)
-{
-    void *ptr;
-
-    ptr = malloc(size);
+void *track_malloc(size_t size, const char *file, int line) {
+    void *ptr = malloc(size);
     if (ptr != NULL) {
-        active_allocations++;
+        malloc_count++;
     } else {
-        fprintf(stderr, "Memory allocation failed at %s:%d\n", file, line);
+        printf("[Memory Error] Allocation failed at %s:%d\n", file, line);
     }
     return ptr;
 }
 
-void tracked_free(void *ptr, const char *file, int line)
-{
+void track_free(void *ptr, const char *file, int line) {
     if (ptr != NULL) {
         free(ptr);
-        active_allocations--;
-        if (active_allocations < 0) {
-            fprintf(stderr, "Memory tracker error at %s:%d\n", file, line);
-            active_allocations = 0;
-        }
+        free_count++;
     }
 }
 
-int memory_tracker_active_count(void)
-{
-    return active_allocations;
+void print_memory_report(void) {
+    printf("\n====================================\n");
+    printf("[TA Auto-Grader] Memory Report\n");
+    printf("Allocations (MALLOC) : %d\n", malloc_count);
+    printf("Deallocations (FREE) : %d\n", free_count);
+    if (malloc_count == free_count) {
+        printf("Status: PASS (Zero Memory Leaks)\n");
+    } else {
+        printf("Status: FAIL (Memory Leak Detected!)\n");
+    }
+    printf("====================================\n");
 }
