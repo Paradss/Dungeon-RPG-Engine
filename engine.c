@@ -49,7 +49,7 @@ int process_movement(char **grid, int max_rows, int max_cols, int *x, int *y, ch
 
     *x = next_x;
     *y = next_y;
-    /* copying back next_x/y to *y/*x */
+    /* copying back next_x/y to y and x */
 
     if (next_tile == 'E' || next_tile == 'M' || next_tile == 'S') {
         return 2;
