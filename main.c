@@ -6,9 +6,7 @@
 #include "combat.h"
 #include "inventory.h"
 
-/* =========================================================================
-   BAGIAN PEMILIK MODUL MAP (Helper untuk mencari posisi 'P' & render grid)
-   ========================================================================= */
+/* map */
 static void find_player_start(char **grid, int rows, int cols, int *px, int *py) {
     int r, c;
     *px = 1;
@@ -40,9 +38,6 @@ static void render_map(char **grid, int rows, int cols, int px, int py) {
     }
 }
 
-/* =========================================================================
-   BAGIAN MAIN / KOORDINATOR UTAMA (Menyatukan Map, Engine, Combat, Inventory)
-   ========================================================================= */
 int main(void) {
     char **grid = NULL;
     int total_rows = 0;
@@ -55,20 +50,19 @@ int main(void) {
     Fighter player;
     Inventory inv;
 
-    /* --- 1. INISIALISASI MODUL MAP --- */
+    /* map */
     if (!load_map("tutorial.map", &grid, &total_rows, &total_cols)) {
         return 1;
     }
     find_player_start(grid, total_rows, total_cols, &player_x, &player_y);
 
-    /* --- 2. INISIALISASI MODUL COMBAT & PLAYER --- */
+    /* combat */
     combat_init();
     init_player(&player, "Adventurer");
 
-    /* --- 3. INISIALISASI MODUL INVENTORY --- */
+    /* inventory */
     inventory_init(&inv);
 
-    /* --- LOOP UTAMA GAME --- */
     while (running && player.hp > 0) {
         int move_status;
         char current_tile;
@@ -92,7 +86,7 @@ int main(void) {
             continue;
         }
 
-        /* --- AKSES MODUL INVENTORY --- */
+        /* inventory */
         if (cmd == 'i' || cmd == 'I') {
             inventory_print(&inv);
             continue;
@@ -119,7 +113,7 @@ int main(void) {
             continue;
         }
 
-        /* --- AKSES MODUL ENGINE (Pergerakan & Cek Tile) --- */
+        /* engine */
         move_status = process_movement(grid, total_rows, total_cols, &player_x, &player_y, cmd);
 
         if (move_status == 0) {
@@ -129,7 +123,7 @@ int main(void) {
 
         current_tile = grid[player_y][player_x];
 
-        /* --- EVENT TILE 'M' (Magic Potion masuk ke Inventory) --- */
+        /* magic poition */
         if (current_tile == 'M') {
             Item potion;
             potion.type = ITEM_POTION;
@@ -155,7 +149,7 @@ int main(void) {
                 printf("Picked up Magic Potion into Inventory!\n");
             }
         }
-        /* --- AKSES MODUL COMBAT (Event Tile 'E' atau 'S') --- */
+        /* combat */
         else if (move_status == 2 && (current_tile == 'E' || current_tile == 'S')) {
             int combat_result = start_combat(&player, current_tile);
             if (combat_result == COMBAT_WIN) {
@@ -172,7 +166,7 @@ int main(void) {
         printf("\nThanks for playing!\n");
     }
 
-    /* --- CLEANUP MODUL MAP & MEMORY TRACKER --- */
+    /* clean map and memory tracker */
     free_map(grid, total_rows);
     printf("Active memory leaks: %d\n", memory_tracker_active_count());
 
