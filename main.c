@@ -168,7 +168,7 @@ int main(void) {
 
     /* clean map and memory tracker */
     free_map(grid, total_rows);
-    printf("Active memory leaks: %d\n", memory_tracker_active_count());
+    print_memory_report();
 
     return 0;
 }
